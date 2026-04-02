@@ -1,79 +1,49 @@
-const gallery = document.getElementById('gallery');
-const loadMoreBtn = document.getElementById('load-more');
-const clearBtn = document.getElementById('clear-gallery');
-const removeLastBtn = document.getElementById('remove-last');
-const reverseBtn = document.getElementById('reverse-gallery');
+import { fetchImagesData } from './api.js';
+import { 
+    loadMoreBtn, 
+    clearBtn, 
+    removeLastBtn, 
+    reverseBtn, 
+    renderImages, 
+    clearGalleryDOM, 
+    removeLastImageDOM, 
+    reverseGalleryDOM,
+    setLoadMoreState
+} from './ui.js';
 
 let currentPage = 1; 
 const limit = 4;    
 
 async function fetchImages() {
     try {
-
-        loadMoreBtn.disabled = true;
-        loadMoreBtn.textContent = 'Завантаження...';
-
-        const response = await fetch(`https://picsum.photos/v2/list?page=${currentPage}&limit=${limit}`);
-
-        if (!response.ok) {
-            throw new Error(`HTTP помилка! Статус: ${response.status}`);
-        }
-
-        const data = await response.json();
+        setLoadMoreState(true); // Вмикаємо стан завантаження
         
+        // Отримуємо дані через API модуль
+        const data = await fetchImagesData(currentPage, limit);
+        
+        // Малюємо інтерфейс через UI модуль
         renderImages(data);
         
         currentPage++;
-
     } catch (error) {
         console.error("Сталася помилка:", error);
         alert("Не вдалося завантажити зображення. Перевірте консоль.");
     } finally {
-
-        loadMoreBtn.disabled = false;
-        loadMoreBtn.textContent = 'Завантажити ще';
+        setLoadMoreState(false); // Вимикаємо стан завантаження
     }
 }
 
-function renderImages(images) {
-    images.forEach(imgData => {
-
-        const img = document.createElement('img');
-        img.src = `https://picsum.photos/id/${imgData.id}/300/200`; 
-        img.alt = `Photo by ${imgData.author}`;
-        img.classList.add('gallery-item');
-
-        gallery.appendChild(img);
-    });
-}
-
+// Додаємо слухачів подій
 loadMoreBtn.addEventListener('click', fetchImages);
 
 clearBtn.addEventListener('click', () => {
-    gallery.innerHTML = ''; 
-    currentPage = 1;  
+    clearGalleryDOM(); 
+    currentPage = 1;  // Скидаємо сторінку при очищенні
 });
 
-removeLastBtn.addEventListener('click', () => {
-    const lastImg = gallery.lastElementChild;
-    if (lastImg) {
-        lastImg.remove();
-    } else {
-        alert("Галерея вже порожня!");
-    }
-});
+removeLastBtn.addEventListener('click', removeLastImageDOM);
 
-reverseBtn.addEventListener('click', () => {
+reverseBtn.addEventListener('click', reverseGalleryDOM);
 
-    const imagesArray = Array.from(gallery.children);
-    
-    if (imagesArray.length === 0) return;
-
-    gallery.innerHTML = '';
-
-    imagesArray.reverse().forEach(img => {
-        gallery.appendChild(img);
-    });
-});
-
+// Запускаємо при завантаженні сторінки
 document.addEventListener('DOMContentLoaded', fetchImages);
